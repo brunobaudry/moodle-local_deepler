@@ -420,7 +420,7 @@ if (!glossaryDetailViewr && document.querySelector(Selectors.glossary.entriesvie
             if ((!config.canimprove && config.deeplsourcelang === config.targetlang) || config.targetlang === undefined) {
                 showModal('Cannot call deepl', `<p>${langstrings.uistrings.canttranslatesame} ${config.targetlang}</p>`);
             } else {
-                callDeeplServices();
+                void callDeeplServices();
             }
         }
         if (e.target.closest(Selectors.actions.selectAllBtn)) {
@@ -433,10 +433,10 @@ if (!glossaryDetailViewr && document.querySelector(Selectors.glossary.entriesvie
             toggleAutotranslateButton();
         }
         if (e.target.closest(Selectors.actions.saveAll)) {
-            saveTranslations();
+            void saveTranslations();
         }
         if (e.target.closest(Selectors.actions.validatorsBtns)) {
-            saveSingleTranslation(e);
+            void saveSingleTranslation(e);
         }
         if (!e.target.closest(Selectors.glossary.entriesviewerPage)) {
             return;
@@ -470,7 +470,7 @@ if (!glossaryDetailViewr && document.querySelector(Selectors.glossary.entriesvie
             switchModules(e);
         }
         if (e.target.closest(Selectors.actions.sourceSwitcher)) {
-            switchSource(e);
+           void  switchSource(e);
         }
         clearTimeout(filterTimeout);
         filterTimeout = setTimeout(() => {

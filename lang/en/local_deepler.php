@@ -307,7 +307,7 @@ $string['scannedfieldsize_desc'] = 'Small text field are often limited in the da
  the number on languages your Moodle supports';
 $string['section:select:label'] = 'Select sections';
 $string['sectionall'] = 'ALL SECTIONS';
-$string['seesetting'] = 'Advanced settings';
+    $string['seesetting'] = 'Advanced settings';
 $string['selectall'] = 'All';
 $string['selectindividualfield'] = 'Select this field';
 $string['selecttargetlanguage'] = 'Target';

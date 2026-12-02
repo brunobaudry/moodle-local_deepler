@@ -14,11 +14,23 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * PHPUnit tests for document translation external services.
+ *
+ * @package    local_deepler
+ * @category   test
+ * @copyright  2026 Bruno Baudry
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace local_deepler\external;
 
 defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/base_external.php');
+require_once(__DIR__ . '/../../classes/vendor/autoload.php');
+require_once(__DIR__ . '/fixtures/finalize_document_test_client.php');
+require_once(__DIR__ . '/fixtures/finalize_document_test_seam.php');
 
 use context_course;
 use context_module;
@@ -354,5 +366,121 @@ final class document_test extends base_external {
         $this->assertEquals('', $res['newcmurl']);
         $this->assertNotEmpty($res['newfileurl']);
         $this->assertStringContainsString('embedded_fr.pdf', $res['newfileurl']);
+    }
+
+    /**
+     * Test successful download continues to duplication and cleans its temporary file.
+     */
+    public function test_finalize_document_successful_download_duplicates_resource(): void {
+        global $DB;
+        $this->setAdminUser();
+        [$course, $jobid] = $this->create_active_finalize_job();
+        finalize_document_test_client::$downloadbehavior = 'success';
+        finalize_document_test_client::$lasttemppath = null;
+
+        $response = finalize_document_test_seam::execute($jobid, 'v1.10.0');
+        $job = $DB->get_record('local_deepler_files', ['id' => $jobid]);
+
+        $this->assertSame('done', $response['status']);
+        $this->assertSame($jobid, $response['jobid']);
+        $this->assertSame(0, $response['newcmid']);
+        $this->assertSame('document_fr.pdf', $response['filename']);
+        $this->assertNotEmpty($response['newfileurl']);
+        $this->assertFalse($response['restricted']);
+        $this->assertSame('', $response['warning']);
+        $this->assertSame('', $response['error']);
+        $this->assertSame('done', $job->status);
+        $this->assertGreaterThan(0, (int)$job->newfileid);
+        $this->assertNotNull(finalize_document_test_client::$lasttemppath);
+        $this->assertFalse(file_exists(finalize_document_test_client::$lasttemppath));
+    }
+
+    /**
+     * Test a failed download does not duplicate the file and keeps the job error status.
+     */
+    public function test_finalize_document_download_failure_does_not_duplicate_resource(): void {
+        global $DB;
+        $this->setAdminUser();
+        [, $jobid] = $this->create_active_finalize_job();
+        finalize_document_test_client::$downloadbehavior = 'deeplfailure';
+        finalize_document_test_client::$lasttemppath = null;
+
+        $response = finalize_document_test_seam::execute($jobid, 'v1.10.0');
+        $job = $DB->get_record('local_deepler_files', ['id' => $jobid]);
+
+        $this->assertSame('error', $response['status']);
+        $this->assertSame('Failed to download translated document: Simulated download failure', $response['error']);
+        $this->assertSame(0, $response['newcmid']);
+        $this->assertSame('', $response['newfileurl']);
+        $this->assertSame('error', $job->status);
+        $this->assertSame('Simulated download failure', $job->errormessage);
+        $this->assertSame(0, (int)$job->newfileid);
+        $this->assertNotNull(finalize_document_test_client::$lasttemppath);
+        $this->assertFalse(file_exists(finalize_document_test_client::$lasttemppath));
+    }
+
+    /**
+     * Test temporary download files are removed when download throws unexpectedly.
+     */
+    public function test_finalize_document_exception_cleans_temporary_file(): void {
+        global $DB;
+        $this->setAdminUser();
+        [, $jobid] = $this->create_active_finalize_job();
+        finalize_document_test_client::$downloadbehavior = 'exception';
+        finalize_document_test_client::$lasttemppath = null;
+
+        $exception = null;
+        try {
+            finalize_document_test_seam::execute($jobid, 'v1.10.0');
+        } catch (\RuntimeException $e) {
+            $exception = $e;
+        }
+
+        $job = $DB->get_record('local_deepler_files', ['id' => $jobid]);
+        $this->assertInstanceOf(\RuntimeException::class, $exception);
+        $this->assertSame('Simulated download exception', $exception->getMessage());
+        $this->assertSame('translating', $job->status);
+        $this->assertNotNull(finalize_document_test_client::$lasttemppath);
+        $this->assertFalse(file_exists(finalize_document_test_client::$lasttemppath));
+    }
+
+    /**
+     * Create a course-level active document job for finalization tests.
+     *
+     * @return array
+     */
+    private function create_active_finalize_job(): array {
+        global $DB, $USER;
+        $course = $this->getDataGenerator()->create_course();
+        $context = context_course::instance($course->id);
+        $file = get_file_storage()->create_file_from_string([
+            'contextid' => $context->id,
+            'component' => 'course',
+            'filearea' => 'overviewfiles',
+            'itemid' => 0,
+            'filepath' => '/',
+            'filename' => 'document.pdf',
+        ], 'Original PDF');
+
+        $jobid = $DB->insert_record('local_deepler_files', [
+            'courseid' => $course->id,
+            'cmid' => 0,
+            'fileid' => $file->get_id(),
+            'contenthash' => $file->get_contenthash(),
+            'sourcelang' => 'en',
+            'targetlang' => 'fr',
+            'status' => 'translating',
+            'documentid' => 'test_document_id',
+            'documentkey' => 'test_document_key',
+            'newcmid' => 0,
+            'newfileid' => 0,
+            'billedcharacters' => 100,
+            'errormessage' => null,
+            'userid' => $USER->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        return [$course, $jobid];
     }
 }

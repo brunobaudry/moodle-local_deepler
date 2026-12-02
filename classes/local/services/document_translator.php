@@ -87,6 +87,6 @@ class document_translator {
      * @throws \DeepL\DeepLException
      */
     public function download(DocumentHandle $handle, string $outpath): void {
-        $this->client->translateDocumentDownload($handle, $outpath);
+        $this->client->translate_document_download($handle, $outpath);
     }
 }

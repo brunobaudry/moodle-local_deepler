@@ -71,7 +71,8 @@ class detect_source_language extends external_api {
                 'version' => $version,
             ]
         );
-
+        $error = '';
+        $haserror = false;
         // Check if admin has enabled auto-detection.
         $enabled = (bool)get_config('local_deepler', 'autodetect_sourcelang');
         if (!$enabled || trim($params['text']) === '') {
@@ -82,56 +83,49 @@ class detect_source_language extends external_api {
                 'error' => '',
             ];
         }
-
+        // Initialize user's api accesss.
         $langhelper = new lang_helper();
-        if (!$langhelper->initdeepl($USER, $params['version'])) {
-            return [
-                'detected_lang' => '',
-                'row_id' => $params['row_id'],
-                'enabled' => $enabled,
-                'error' => 'API initialization failed',
-            ];
+        if (!$langhelper->initdeepl($USER, $params['version']) && !$haserror) {
+            $haserror = true;
+            $error = 'API initialization failed';
         }
-
+        // Check api availability.
         $translator = $langhelper->get_translator();
-        if (!$translator) {
+        if (!$translator && !$haserror) {
+            $haserror = true;
+            $error = 'DeepL translator unavailable';
+        }
+        if ($haserror) {
             return [
                 'detected_lang' => '',
                 'row_id' => $params['row_id'],
                 'enabled' => $enabled,
-                'error' => 'DeepL translator unavailable',
+                'error' => $error,
             ];
         }
 
         // Limit excerpt to ~300 chars to save character quota.
         $excerpt = mb_substr(strip_tags($params['text']), 0, 300);
+        $detected = '';
 
         try {
             // Translating to English or target without source_lang forces DeepL to detect source language.
             $result = $translator->translateText($excerpt, null, 'en-US');
-            $detected = '';
             if (is_array($result) && !empty($result)) {
                 $detected = $result[0]->detectedSourceLanguage ?? '';
             } else if (is_object($result)) {
                 $detected = $result->detectedSourceLanguage ?? '';
             }
-
-            return [
-                'detected_lang' => strtolower($detected),
-                'row_id' => $params['row_id'],
-                'enabled' => $enabled,
-                'error' => '',
-            ];
         } catch (DeepLException $e) {
-            return [
-                'detected_lang' => '',
-                'row_id' => $params['row_id'],
-                'enabled' => $enabled,
-                'error' => $e->getMessage(),
-            ];
+            $error = $e->getMessage();
         }
+        return [
+            'detected_lang' => strtolower($detected),
+            'row_id' => $params['row_id'],
+            'enabled' => $enabled,
+            'error' => $error,
+        ];
     }
-
     /**
      * Return description for execute.
      *

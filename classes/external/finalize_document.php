@@ -88,71 +88,95 @@ class finalize_document extends external_api {
      * @return array
      */
     public static function execute(int $jobid, string $version): array {
-        global $DB;
-
         $params = self::validate_parameters(self::execute_parameters(), [
             'jobid' => $jobid,
             'version' => $version,
         ]);
 
-        $job = $DB->get_record('local_deepler_files', ['id' => $params['jobid']]);
+        $response = static::process_job($params['jobid'], $params['version']);
+        return $response;
+    }
+
+    /**
+     * Look up the job, validate access, and dispatch finalization.
+     *
+     * @param int $jobid
+     * @param string $version
+     * @return array
+     */
+    private static function process_job(int $jobid, string $version): array {
+        global $DB;
+
+        $job = $DB->get_record('local_deepler_files', ['id' => $jobid]);
         if (!$job) {
-            return self::build_error_response($params['jobid'], 'Job record not found.');
+            return self::build_error_response($jobid, 'Job record not found.');
         }
 
-        // Validate course context and capability.
         $context = context_course::instance($job->courseid);
         self::validate_context($context);
         require_capability('local/deepler:translatefiles', $context);
 
-        // If already completed and duplicated, return existing info.
         if (self::is_job_already_completed($job)) {
             return self::build_completed_job_response($job);
         }
 
-        // DeepL client.
-        $client = self::setdeeplapikey($params['version']);
-        if (!$client) {
-            return self::build_error_response((int)$job->id, 'Could not initialize DeepL client.');
-        }
+        return static::finalize_active_job($job, $version);
+    }
 
+    /**
+     * Finalize a job which has not already been completed.
+     *
+     * @param stdClass $job
+     * @param string $version
+     * @return array
+     */
+    private static function finalize_active_job(stdClass $job, string $version): array {
         $fs = get_file_storage();
         $originalfile = $fs->get_file_by_id($job->fileid);
         if (!$originalfile) {
             return self::build_error_response((int)$job->id, 'Original stored file not found in file storage.');
         }
 
+        $client = static::setdeeplapikey($version);
+        if (!$client) {
+            return self::build_error_response((int)$job->id, 'Could not initialize DeepL client.');
+        }
+
         $translator = new document_translator($client);
         $tempdir = make_request_directory();
         $temppath = $tempdir . '/' . $originalfile->get_filename();
-
-        $downloaderror = self::download_translated_document($translator, $job, $temppath);
-        if ($downloaderror !== null) {
-            return self::build_error_response((int)$job->id, 'Failed to download translated document: ' . $downloaderror);
-        }
-
         try {
-            $result = self::duplicate_job_resource($job, $originalfile, $temppath, $params['version']);
-        } catch (Throwable $e) {
-            return self::record_and_build_duplication_error($job, $e->getMessage());
+            $downloaderror = self::download_translated_document($translator, $job, $temppath);
+            if ($downloaderror !== null) {
+                return self::build_error_response(
+                    (int)$job->id,
+                    'Failed to download translated document: ' . $downloaderror
+                );
+            }
+
+            try {
+                $result = self::duplicate_job_resource($job, $originalfile, $temppath, $version);
+            } catch (Throwable $e) {
+                return self::record_and_build_duplication_error($job, $e->getMessage());
+            }
+
+            self::mark_job_done($job, $result['newcmid'], $result['newfileid']);
+
+            return [
+                'jobid' => (int)$job->id,
+                'status' => 'done',
+                'newcmid' => $result['newcmid'],
+                'newcmurl' => $result['newcmurl'],
+                'newfileurl' => $result['newfileurl'] ?? '',
+                'newname' => $result['newname'],
+                'filename' => $result['filename'],
+                'restricted' => $result['restricted'],
+                'warning' => $result['warning'],
+                'error' => '',
+            ];
         } finally {
             self::cleanup_temp_file($temppath);
         }
-
-        self::mark_job_done($job, $result['newcmid'], $result['newfileid']);
-
-        return [
-            'jobid' => (int)$job->id,
-            'status' => 'done',
-            'newcmid' => $result['newcmid'],
-            'newcmurl' => $result['newcmurl'],
-            'newfileurl' => $result['newfileurl'] ?? '',
-            'newname' => $result['newname'],
-            'filename' => $result['filename'],
-            'restricted' => $result['restricted'],
-            'warning' => $result['warning'],
-            'error' => '',
-        ];
     }
 
     /**

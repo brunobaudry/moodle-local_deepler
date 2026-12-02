@@ -753,11 +753,10 @@ define([
                 openGlobalSettingsModal();
                 return;
             }
-
             // 5. Translate selected button
             const translateBtn = e.target.closest(Selectors.files.translateSelectedBtn);
             if (translateBtn) {
-                processSelectedFiles();
+                void processSelectedFiles();
                 return;
             }
 
