@@ -3,7 +3,6 @@
   "description": "Moodle plugin to use Deepl autotranslation services",
   "type": "project",
   "require": {
-    "deeplcom/deepl-php": "^v2.0",
     "symfony/http-client": "^6.4.6",
     "symfony/yaml": "^6.0",
     "nyholm/psr7": "^1.8",
@@ -12,7 +11,8 @@
     "sebastian/comparator": "^4.0",
     "sebastian/diff": "^4.0",
     "sebastian/exporter": "^4.0",
-    "sebastian/recursion-context": "^4.0"
+    "sebastian/recursion-context": "^4.0",
+    "deepl/deepl-php": "^2.0"
   },
   "license": "GPL-3.0-or-later",
   "authors": [

@@ -115,6 +115,7 @@ try {
         $jsconfig->userid = $USER->id;
         $jsconfig->sourcelang = $languagepack->getcurrentlang(true);
         $jsconfig->glossaries = $glossarydata;
+        $jsconfig->isfree = $languagepack->isapikeyfree();
 
         $PAGE->requires->js_call_amd('local_deepler/files', 'init', [$jsconfig]);
 

@@ -34,6 +34,21 @@ Feature: Check initial state of the course translation page
     And the "local_deepler-translate-header-translatebutton" "button" should be disabled
     And the "local_deepler-translate-header-saveallbutton" "button" should be disabled
 
+  Scenario: Confirm before sending course text to DeepL
+    Given I am on the "C1" "course" page
+    When I navigate to "DeepLer Translator" in current page administration
+    And I select target language "English"
+    And I click on "select-all" "checkbox"
+    And I click on "local_deepler-translate-header-translatebutton" "button"
+    Then "Before sending content to DeepL" "dialogue" should be visible
+    And the "local_deepler_privacy_dont_remind" checkbox should not be checked
+    When I click on "Cancel" "button" in the "Before sending content to DeepL" "dialogue"
+    Then "Before sending content to DeepL" "dialogue" should not be visible
+    When I click on "local_deepler-translate-header-translatebutton" "button"
+    Then "Before sending content to DeepL" "dialogue" should be visible
+    When I click on "Cancel" "button" in the "Before sending content to DeepL" "dialogue"
+    Then "Before sending content to DeepL" "dialogue" should not be visible
+
   Scenario: Open and customize row translation settings via modal
     Given I am on the "C1" "course" page
     When I navigate to "DeepLer Translator" in current page administration

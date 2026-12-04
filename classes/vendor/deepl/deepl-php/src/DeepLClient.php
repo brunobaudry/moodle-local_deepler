@@ -405,7 +405,7 @@ class DeepLClient
      * @param string $outputFile String containing file path to create translated document.
      * @throws DeepLException
      */
-    public function translate_document_download(DocumentHandle $handle, string $outputFile): void
+    public function translateDocumentDownload(DocumentHandle $handle, string $outputFile): void
     {
         if (file_exists($outputFile)) {
             throw new DeepLException("File already exists at output file path $outputFile");

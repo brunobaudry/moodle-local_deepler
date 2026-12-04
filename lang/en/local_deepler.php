@@ -286,6 +286,12 @@ $string['preescapeadmin'] = 'Escape PRE html tag ';
 $string['preescapeadmin_desc'] = 'If enabled, &lt;pre&gt;...&lt;/pre&gt; content will not be sent to translation';
 $string['preserveformatting'] = 'Preserve formatting';
 $string['privacy:metadata'] = 'The DeepLer plugin does not store any personal data.';
+$string['privacyconfirmation:continuefree'] = 'I understand, continue';
+$string['privacyconfirmation:continuepro'] = 'I confirm, continue';
+$string['privacyconfirmation:dontremind'] = 'Don\'t remind me again for this.';
+$string['privacyconfirmation:free'] = 'You are about to send selected content to DeepL API Free. DeepL\'s free-service terms state that content submitted to those services may be processed temporarily to train and improve its neural networks. API Free has separate API terms; check which terms apply to your account before proceeding. Do not send personal or confidential content. <a href="https://www.deepl.com/en/terms-of-use" target="_blank" rel="noopener noreferrer">Free Services terms</a> · <a href="https://www.deepl.com/en/pro-license" target="_blank" rel="noopener noreferrer">API terms</a>.';
+$string['privacyconfirmation:pro'] = 'You are about to send selected content to DeepL API Pro. DeepL API Pro content is not used to train DeepL models, but the selected content will still be sent from Moodle to DeepL. Confirm you have reviewed and acknowledged the <a href="https://deepl.safebase.us/" target="_blank" rel="noopener noreferrer">DeepL Trust Center</a> and that this data is approved for this environment.';
+$string['privacyconfirmation:title'] = 'Before sending content to DeepL';
 $string['rephraseinfos'] =
         'Text improvement is beta and currently supported for the following target languages: <strong>{$a}</strong>.';
 $string['rephraseoptionsinfos'] =
