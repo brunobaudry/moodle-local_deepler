@@ -20,7 +20,7 @@ on:
         required: false
         type: string
     secrets:
-      MOODLE_MARKETPLACE_TOKEN:
+      MOODLE_MARKET_PLACE_TOKEN:
         description: 'API token generated at https://marketplace.moodle.com/account/security'
         required: true
   workflow_dispatch:
@@ -137,6 +137,11 @@ jobs:
           ZIP_FILE: ${{ steps.package.outputs.zip_file }}
           NOTES: ${{ steps.release_notes.outputs.notes }}
         run: |
+          if [[ -z "${TOKEN}" ]]; then
+            echo "::error::MOODLE_MARKETPLACE_TOKEN is empty or not configured. Add it as a repository or environment secret and pass it to this workflow."
+            exit 1
+          fi
+
           ENDPOINT="${BASE_URL}/plugins/${COMPONENT}/versions"
 
           echo "Submitting $ZIP_FILE for component $COMPONENT to $ENDPOINT..."

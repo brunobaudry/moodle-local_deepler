@@ -4,12 +4,11 @@ on:
   push:
     branches: [ main ]
 
-permissions:
-  contents: write
-
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.get_version.outputs.version }}
       released: ${{ steps.auto_release.outputs.released }}
@@ -48,4 +47,4 @@ jobs:
     with:
       tag: v${{ needs.release.outputs.version }}
     secrets:
-      MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
+      MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKET_PLACE_TOKEN }}
