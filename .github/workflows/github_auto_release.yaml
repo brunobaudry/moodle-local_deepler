@@ -10,6 +10,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get_version.outputs.version }}
+      released: ${{ steps.auto_release.outputs.released }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -21,17 +24,28 @@ jobs:
         run: |
           VERSION=$(git log -1 --pretty=%B | grep -oP 'Release: v\K(\d+\.\d+\.\d+)' || true)
           echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
         shell: bash
 
       - name: Auto Release
+        id: auto_release
         if: env.VERSION != ''
         uses: CupOfTea696/gh-action-auto-release@v1.0.2
         with:
           title: "Release: v${{ env.VERSION }}"
           tag: "v${{ env.VERSION }}"
           draft: false
-          regex: "/^Release: v(\\d+\\.\\d+\\.\\d+)$/i"
+          regex: "/^Release: v(\\d+\\.\\d+\\.\\d+)(?:\\s|$)/i"
           changelog: CHANGES.md
           changelog-entry: ${{ env.VERSION }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  marketplace:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    uses: ./.github/workflows/moodle-release-marketplace.yaml
+    with:
+      tag: v${{ needs.release.outputs.version }}
+    secrets:
+      MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
