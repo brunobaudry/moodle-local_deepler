@@ -503,6 +503,15 @@ class lang_helper {
     }
 
     /**
+     * Checks if the configured API key belongs to a DeepL API Free account.
+     *
+     * @return bool
+     */
+    public function isapikeyfree(): bool {
+        return $this->keyisfree;
+    }
+
+    /**
      * Getter for deeplsourcelang.
      *
      * @return string
