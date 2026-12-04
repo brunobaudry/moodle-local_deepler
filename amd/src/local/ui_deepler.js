@@ -30,6 +30,7 @@ define(['core/log',
     'core/str',
     './selectors',
     './translation',
+    './privacy_confirmation',
     './utils',
     './scrollspy',
     './api',
@@ -44,6 +45,7 @@ define(['core/log',
     Str,
     Selectors,
     Translation,
+    PrivacyConfirmation,
     Utils,
     ScrollSpy,
     Api,
@@ -841,6 +843,10 @@ if (!glossaryDetailViewr && document.querySelector(Selectors.glossary.entriesvie
      * Launch deepl services.
      */
     const callDeeplServices = async() => {
+        if (!await PrivacyConfirmation.confirm(config.isfree)) {
+            return;
+        }
+
         const body = `
         <div class="text-center p-3">
             <span class="spinner-border" role="status" aria-hidden="true"></span>

@@ -26,6 +26,7 @@ define([
     'core/modal_save_cancel',
     'core/modal_events',
     'core/templates',
+    'local_deepler/local/privacy_confirmation',
     'local_deepler/local/api',
     'local_deepler/local/selectors',
     'local_deepler/local/utils'
@@ -35,6 +36,7 @@ define([
     ModalSaveCancel,
     ModalEvents,
     Templates,
+    PrivacyConfirmation,
     Api,
     Selectors,
     Utils
@@ -426,6 +428,9 @@ define([
     const processSelectedFiles = async() => {
         const checkedBoxes = Utils.domQueryAll(Selectors.files.fileCheckboxChecked);
         if (checkedBoxes.length === 0) {
+            return;
+        }
+        if (!await PrivacyConfirmation.confirm(appConfig.isfree)) {
             return;
         }
 
