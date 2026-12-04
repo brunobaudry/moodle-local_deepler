@@ -30,7 +30,7 @@ jobs:
           - php: 8.3
             moodle-branch: MOODLE_503_STABLE
             database: mariadb
-            mariadb_version: 111.4
+            mariadb_version: 11.4
           - php: 8.4
             moodle-branch: MOODLE_502_STABLE
             database: mariadb
